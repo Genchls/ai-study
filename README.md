@@ -99,32 +99,36 @@ ECDICT 主词典（63MB CSV）走 `git/blobs` 端点并分段并行 —— 该�
 
 ## 装到 iPad
 
-两种方式最终效果一样：主屏幕上一个独立全屏图标，**装完之后完全离线**，
-Mac 关掉、飞行模式都不影响。
+**线上地址：https://genchls.github.io/ai-study/**
 
-关键机制：Service Worker 首次访问时把全部资源（app shell + 4.7MB 的 10 套词库，
-共 36 项）预缓存到 iPad 本地，之后所有请求都从本地缓存走。
-两者的区别只是「怎么把内容第一次送到 iPad 上」。
+iPad 用 **Safari** 打开上面的地址 → 分享按钮 → **添加到主屏幕** → 从主屏幕图标打开，
+就是全屏无地址栏的独立 App。装完之后**完全离线**：飞行模式可用、Mac 关掉也可用。
 
-### 方式一：静态托管（最省事）
+（必须是 Safari，Chrome 不支持「添加到主屏幕」的 standalone 模式。）
 
-`dist/` 是纯静态产物，base 用相对路径 + hash 路由，**丢到任意子路径都能跑**，
-不需要服务端 rewrite 配置。
+### 为什么装完就能离线
+
+Service Worker 首次访问时把全部资源（app shell + 4.7MB 的 10 套词库，共 30 项）
+预缓存到 iPad 本地，之后所有请求都从本地缓存走，与服务器无关。
+
+这也是为什么**必须走 https**：Service Worker 只在 secure context 注册，
+局域网 `http://192.168.x.x` 下不会注册，也就没有离线能力。
+
+### 部署
+
+仓库带 GitHub Pages 工作流（`.github/workflows/deploy.yml`），推到 `main` 即自动部署：
 
 ```bash
-npm run build
+git push
 ```
 
-把 `dist/` 传到任意静态托管（GitHub Pages / Cloudflare Pages / Vercel / Netlify Drop 拖拽），
-然后：
+想换平台也可以，`dist/` 是纯静态产物，base 用相对路径 + hash 路由，
+**丢到任意子路径都能跑**，不需要服务端 rewrite 配置 —— Cloudflare Pages /
+Vercel / Netlify 都可直接使用。
 
-1. iPad 用 **Safari** 打开网址（必须是 Safari，Chrome 不支持 standalone 模式）
-2. 分享按钮 → **添加到主屏幕**
-3. 从主屏幕图标打开，就是全屏无地址栏的独立 App
+### 局域网直连（备用，完全不上公网）
 
-仓库里已带 GitHub Pages 工作流（`.github/workflows/deploy.yml`），推到 GitHub 即自动部署。
-
-### 方式二：局域网直连（完全不上公网）
+Mac 和 iPad 在同一网络时可以不经过任何公网服务：
 
 ```bash
 brew install mkcert
@@ -142,11 +146,11 @@ Mac 端**不需要** `mkcert -install`（那要 sudo）；需要手动信任证�
 3. Safari 打开 `https://<Mac IP>:8443/`（脚本会打印实际地址），此时不再提示证书问题
 4. 分享 → **添加到主屏幕**
 
-投送完成后，Mac 就可以关掉了 —— iPad 上的 App 已完全独立。
-
-> iPad Safari 对「添加到主屏幕」的站点有一套存储清理策略（约 7 天不访问会清掉本地数据）。
+> ⚠️ 局域网方案只在设备处于同一网段时可用。若 Mac 在内网而 iPad 在外网，此路不通。
+>
+> 另外 iPad Safari 对「添加到主屏幕」的站点有一套存储清理策略（约 7 天不访问会清掉本地数据）。
 > 内置词库打包在资源里不受影响，但**自定义导入的词库请用「导出当前词库」备份**。
-> 孩子每天用的话不会触发清理。
+> 走公网托管时 origin 始终存活，即便被清理也能重新下载自愈。
 
 ## 开发中的一些坑（已在代码里处理）
 
