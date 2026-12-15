@@ -1,0 +1,30 @@
+{
+  "name": "ai-study",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "build:only": "vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit",
+    "lexicons": "python3 tools/build_lexicons.py",
+    "fetch:sources": "python3 tools/fetch_sources.py",
+    "verify": "python3 tools/verify.py"
+  },
+  "dependencies": {
+    "idb-keyval": "^6.3.0",
+    "pinia": "^4.1.0",
+    "vue": "^3.5.47",
+    "vue-router": "^5.7.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.3",
+    "vite-plugin-pwa": "^2.0.0",
+    "vue-tsc": "^3.4.1"
+  }
+}

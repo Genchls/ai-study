@@ -1,0 +1,74 @@
+{
+  "lexicons": [
+    {
+      "id": "primary",
+      "name": "小学词汇",
+      "desc": "小学英语大纲词汇",
+      "count": 439,
+      "builtin": true
+    },
+    {
+      "id": "junior",
+      "name": "中考词汇",
+      "desc": "初中 / 中考",
+      "count": 2085,
+      "builtin": true
+    },
+    {
+      "id": "senior",
+      "name": "高中词汇",
+      "desc": "高中 / 高考",
+      "count": 6390,
+      "builtin": true
+    },
+    {
+      "id": "cet4",
+      "name": "大学英语四级",
+      "desc": "CET-4 大纲词汇",
+      "count": 3846,
+      "builtin": true
+    },
+    {
+      "id": "cet6",
+      "name": "大学英语六级",
+      "desc": "CET-6 大纲词汇",
+      "count": 5406,
+      "builtin": true
+    },
+    {
+      "id": "kaoyan",
+      "name": "考研词汇",
+      "desc": "考研大纲词汇",
+      "count": 4801,
+      "builtin": true
+    },
+    {
+      "id": "toefl",
+      "name": "托福词汇",
+      "desc": "TOEFL 词汇",
+      "count": 6974,
+      "builtin": true
+    },
+    {
+      "id": "ielts",
+      "name": "雅思词汇",
+      "desc": "IELTS 词汇",
+      "count": 5040,
+      "builtin": true
+    },
+    {
+      "id": "gre",
+      "name": "GRE 词汇",
+      "desc": "GRE 词汇",
+      "count": 7506,
+      "builtin": true
+    },
+    {
+      "id": "common",
+      "name": "常用词汇",
+      "desc": "按词频取前一万",
+      "count": 10105,
+      "builtin": true
+    }
+  ]
+}

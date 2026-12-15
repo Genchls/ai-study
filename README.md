@@ -1,0 +1,170 @@
+# 背单词 · ai-study
+
+给孩子用的英语单词卡 PWA，可在 iPad 上「添加到主屏幕」当独立 App 用。
+
+- **随机单词卡** —— 大字英文 + 音标 + 中文释义，点一下就发音
+- **随机字母卡** —— 随机 A–Z，点击朗读该字母，并给一个以它开头的例词
+- **拼写挑战** —— 看中文补字母，答错进错词本
+- **词库可替换** —— 内置 10 套分级词库，也能导入自己的 JSON / CSV / 纯文本词表
+- **学习记录** —— 每个词库单独记录练习次数与错词，存本地
+
+发音用系统自带的语音合成（`speechSynthesis`），不需要联网、不需要音频文件。
+
+## 内置词库
+
+| id | 名称 | 词数 | 来源 |
+|---|---|---|---|
+| `primary` | 小学词汇 | 439 | 小学英语大纲词汇表 |
+| `junior` | 中考词汇 | 2085 | 中考词表 ∪ ECDICT `zk` |
+| `senior` | 高中词汇 | 6390 | 台湾高中词表 ∪ ECDICT `gk` |
+| `cet4` | 大学英语四级 | 3846 | ECDICT `cet4` |
+| `cet6` | 大学英语六级 | 5406 | ECDICT `cet6` |
+| `kaoyan` | 考研词汇 | 4801 | ECDICT `ky` |
+| `toefl` | 托福词汇 | 6974 | ECDICT `toefl` |
+| `ielts` | 雅思词汇 | 5040 | ECDICT `ielts` |
+| `gre` | GRE 词汇 | 7506 | ECDICT `gre` ∪ 红宝书 |
+| `common` | 常用词汇 | 10105 | 按词频取前一万 |
+
+全部词条都有中文释义，95% 以上带音标，总体积 5.3 MB，随应用打包，离线可用。
+
+---
+
+## 快速开始
+
+```bash
+npm install
+
+# 1. 下载词库原始数据（ECDICT 主词典 + 分级教材词表，约 210MB，只需一次）
+python3 tools/fetch_sources.py
+
+# 2. 生成内置词库 JSON 到 public/lexicons/
+python3 tools/build_lexicons.py
+
+# 3. 生成图标（可选，仓库里已有生成结果）
+python3 tools/gen_icons.py
+
+# 4. 起开发服务器
+npm run dev
+```
+
+打开终端里打印的地址即可。局域网调试时用 `http://<你的 Mac 局域网 IP>:5173`，
+iPad 上直接用 Safari 打开就能操作（此时没有离线缓存，属正常）。
+
+生产构建：
+
+```bash
+npm run build        # 类型检查 + 打包到 dist/
+npm run preview      # 本地预览 dist/
+```
+
+## 目录结构
+
+```
+.
+├── public/
+│   ├── icons/            # PWA 图标（tools/gen_icons.py 生成）
+│   └── lexicons/         # 内置词库 JSON（tools/build_lexicons.py 生成）
+├── src/
+│   ├── components/       # WordCard / LetterCard / SpellingGame
+│   ├── composables/      # useSpeech —— 语音合成封装
+│   ├── stores/           # lexicon / progress / settings
+│   ├── views/            # Learn / Game / Lexicon / Stats
+│   ├── router/           # hash 路由
+│   └── styles/
+├── tools/
+│   ├── fetch_sources.py  # 下载原始数据
+│   ├── build_lexicons.py # 生成词库
+│   ├── gen_icons.py      # 生成图标
+│   ├── serve_local.py    # 局域网 HTTPS 服务
+│   └── verify.py         # 词库产物校验
+└── data/cache/           # 原始数据缓存（不进版本库）
+```
+
+## 词库数据来源
+
+| 来源 | 用途 | 许可 |
+|---|---|---|
+| [ECDICT](https://github.com/skywind3000/ECDICT) | 释义、音标、词频、柯林斯星级、分级 tag | MIT |
+| [mahavivo/english-wordlists](https://github.com/mahavivo/english-wordlists) | 小学 / 中考 / 高中教材词表、红宝书 GRE | 见仓库说明 |
+
+构建策略：**ECDICT 作释义与属性的权威来源，教材词表只用来划定「分级边界」**。
+这样不管词表格式怎么变，解析逻辑都只需一套。各表自带的释义在 ECDICT 缺词时兜底。
+
+`fetch_sources.py` 通过 GitHub API 下载：小文件走 `contents`（base64），
+ECDICT 主词典（63MB CSV）走 `git/blobs` 端点并分段并行 —— 该端点支持 `Range`。
+结果缓存在 `data/cache/`，重复执行不会重新下载；词典中断后会按已完成段落续传。
+
+> 注意：未认证的 GitHub API 每小时只有 60 次请求，所以词典只切成 6 段，
+> 不是切得越碎越快 —— 切太碎会直接触发 403 限流。
+
+## 装到 iPad
+
+两种方式最终效果一样：主屏幕上一个独立全屏图标，**装完之后完全离线**，
+Mac 关掉、飞行模式都不影响。
+
+关键机制：Service Worker 首次访问时把全部资源（app shell + 4.7MB 的 10 套词库，
+共 36 项）预缓存到 iPad 本地，之后所有请求都从本地缓存走。
+两者的区别只是「怎么把内容第一次送到 iPad 上」。
+
+### 方式一：静态托管（最省事）
+
+`dist/` 是纯静态产物，base 用相对路径 + hash 路由，**丢到任意子路径都能跑**，
+不需要服务端 rewrite 配置。
+
+```bash
+npm run build
+```
+
+把 `dist/` 传到任意静态托管（GitHub Pages / Cloudflare Pages / Vercel / Netlify Drop 拖拽），
+然后：
+
+1. iPad 用 **Safari** 打开网址（必须是 Safari，Chrome 不支持 standalone 模式）
+2. 分享按钮 → **添加到主屏幕**
+3. 从主屏幕图标打开，就是全屏无地址栏的独立 App
+
+仓库里已带 GitHub Pages 工作流（`.github/workflows/deploy.yml`），推到 GitHub 即自动部署。
+
+### 方式二：局域网直连（完全不上公网）
+
+```bash
+brew install mkcert
+npm run build
+python3 tools/serve_local.py
+```
+
+脚本会自动获取局域网 IP、生成证书（有效期 3 年），并打印访问地址。
+Mac 端**不需要** `mkcert -install`（那要 sudo）；需要手动信任证书的是 iPad：
+
+1. 把 `data/certs/rootCA.cer`（或 `rootCA.pem`）AirDrop / 邮件发到 iPad 并安装描述文件
+   - iPad：**设置 → 通用 → VPN 与设备管理** → 找到「mkcert development CA」→ 安装
+2. iPad：**设置 → 通用 → 关于本机 → 证书信任设置** → 打开该根证书的信任开关
+   （iOS 13.3 之后必须手动打开，否则证书不会被信任）
+3. Safari 打开 `https://<Mac IP>:8443/`（脚本会打印实际地址），此时不再提示证书问题
+4. 分享 → **添加到主屏幕**
+
+投送完成后，Mac 就可以关掉了 —— iPad 上的 App 已完全独立。
+
+> iPad Safari 对「添加到主屏幕」的站点有一套存储清理策略（约 7 天不访问会清掉本地数据）。
+> 内置词库打包在资源里不受影响，但**自定义导入的词库请用「导出当前词库」备份**。
+> 孩子每天用的话不会触发清理。
+
+## 开发中的一些坑（已在代码里处理）
+
+- **iOS 首次发声必须在用户手势的同步调用栈里**，否则静默失败 —— 所以所有朗读都由点击触发，
+  「换词后自动朗读」开关只在页面发生过交互后才生效。
+- `speechSynthesis.getVoices()` 在 iOS 上首次返回空数组，要等 `voiceschanged` 事件。
+- `cancel()` 之后 iOS 的合成器会进入暂停态，必须紧跟一次 `resume()`。
+- iOS 对长文本会截断，中文释义只朗读第一条。
+- Service Worker 需要 secure context，局域网 `http://` 下不会注册（属预期行为）。
+
+## 常用命令
+
+```bash
+npm run dev          # 开发服务器
+npm run build        # 类型检查 + 打包
+npm run preview      # 预览打包产物
+npm run typecheck    # 只做类型检查
+npm run lexicons     # 重新生成词库
+npm run fetch:sources # 重新下载原始数据
+npm run verify       # 校验词库产物
+```

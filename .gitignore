@@ -1,0 +1,15 @@
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# 原始词库数据缓存（体积大，用 npm run fetch:sources 重新获取）
+data/cache/
+data/certs/
+
+.DS_Store
+*.log
+npm-debug.log*
+.vscode/*
+!.vscode/extensions.json
+.idea/
