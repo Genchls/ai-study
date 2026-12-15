@@ -68,8 +68,13 @@ export function useOfflinePack() {
     if (downloading.value) return false
     downloading.value = id
     try {
+      // 等 SW 接管才能把词库写进缓存，但最多等 3 秒 ——
+      // SW 注册失败时不能无限期挂起
       if ('serviceWorker' in navigator) {
-        await navigator.serviceWorker.ready
+        await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise((r) => setTimeout(r, 3000)),
+        ])
       }
       const res = await fetch(assetUrl(`lexicons/${id}.json`))
       if (!res.ok) throw new Error(`HTTP ${res.status}`)

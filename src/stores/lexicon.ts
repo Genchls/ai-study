@@ -81,11 +81,10 @@ export const useLexiconStore = defineStore('lexicon', () => {
         const found = customLexicons.value.find((l) => l.id === id)
         words.value = found?.words ?? []
       } else {
-        // 等 Service Worker 接管，fetch 才会走 CacheFirst 规则 ——
-        // 这样离线时也能命中已缓存的词库
-        if ('serviceWorker' in navigator) {
-          await navigator.serviceWorker.ready
-        }
+        // 不要在这里 await navigator.serviceWorker.ready：
+        // SW 注册失败或被卸载时那个 Promise 永远不会 resolve，
+        // 词库就永远加载不出来。SW 接管后 fetch 会自动走 CacheFirst，
+        // 没接管就走网络，两种情况都能拿到数据。
         const res = await fetch(assetUrl(`lexicons/${id}.json`))
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         const data = (await res.json()) as Lexicon
