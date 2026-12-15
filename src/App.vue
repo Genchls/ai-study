@@ -3,10 +3,21 @@ import { onMounted } from 'vue'
 import { useLexiconStore } from '@/stores/lexicon'
 import { useProgressStore } from '@/stores/progress'
 import { useOfflinePack } from '@/composables/useOfflinePack'
+import { needRefresh, offlineReady } from '@/composables/useAppUpdate'
 
 const lexicon = useLexiconStore()
 const progress = useProgressStore()
 const offlinePack = useOfflinePack()
+
+function applyUpdate() {
+  // unregister 后重新加载，让新版本的 Service Worker 接管
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then((regs) => {
+      regs.forEach((r) => r.update())
+    })
+  }
+  window.location.reload()
+}
 
 onMounted(async () => {
   await Promise.all([lexicon.loadMetas(), progress.load()])
@@ -49,6 +60,16 @@ onMounted(async () => {
     </header>
 
     <p v-if="lexicon.error" class="app-error">{{ lexicon.error }}</p>
+
+    <div v-if="needRefresh" class="app-notice">
+      <span>有新版本可用</span>
+      <button class="app-notice-btn" type="button" @click="applyUpdate">刷新更新</button>
+    </div>
+
+    <div v-else-if="offlineReady" class="app-notice app-notice--ok">
+      <span>已缓存到本机，现在可以离线使用</span>
+      <button class="app-notice-btn" type="button" @click="offlineReady = false">知道了</button>
+    </div>
 
     <RouterView />
 
@@ -108,5 +129,35 @@ onMounted(async () => {
   background: #ffe9e7;
   color: #b3261e;
   font-size: 14px;
+}
+
+.app-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #fff3e0;
+  color: #8a4b12;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.app-notice--ok {
+  background: #e7f8ec;
+  color: #1b7a34;
+}
+
+.app-notice-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 12px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
 }
 </style>

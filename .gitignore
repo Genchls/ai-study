@@ -7,6 +7,10 @@ dist-ssr/
 data/cache/
 data/certs/
 
+# 从教材 PDF 提取的词库 —— 含受版权保护的教材内容，只在本地用，
+# 绝不提交到公开仓库。通过 App 的「导入词库」功能加载到设备。
+data/local/
+
 .DS_Store
 *.log
 npm-debug.log*

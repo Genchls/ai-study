@@ -204,7 +204,10 @@ async function removeCustom(id: string) {
         <p class="lex-import-hint">
           点上面选文件，或直接把文件拖进来。<br />
           支持：JSON（<code>{name, words:[{w,p,t}]}</code>）、CSV（<code>单词,释义,音标</code>）、
-          纯文本（一行一个单词）。
+          纯文本（一行一个单词）。<br />
+          想接教材（Power Up 等）的词表，用
+          <code>python3 tools/extract_wordlist.py 教材.pdf --name 名称 --out data/local/x.json</code>
+          提取后再导入。
         </p>
       </div>
 

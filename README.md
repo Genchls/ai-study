@@ -173,6 +173,60 @@ Mac 端**不需要** `mkcert -install`（那要 sudo）；需要手动信任证�
 - iOS 对长文本会截断，中文释义只朗读第一条。
 - Service Worker 需要 secure context，局域网 `http://` 下不会注册（属预期行为）。
 
+## 接入教材词表（Power Up 等）
+
+App 支持导入自己的词表，所以任何教材的词汇表都能接进来。
+
+### ⚠️ 版权
+
+Power Up 是剑桥大学出版社的商业教材，教材正文、插图、音频受版权保护。
+词汇表用于**自己孩子学习**属于个人使用，但：
+
+> **不要把教材内容提交到公开仓库。** 本仓库是公开的，
+> 把提取出的词表 commit 上去等于公开分发受版权材料。
+
+所以生成的词库文件放在 `data/local/`（已 gitignore），通过 App 的导入功能加载到设备。
+
+### 提取工具
+
+`tools/extract_wordlist.py` 是**通用**的，不绑定任何一本教材的版式：
+
+```bash
+# 依赖 poppler
+brew install poppler
+
+# 整册合成一套
+python3 tools/extract_wordlist.py textbook.pdf \
+    --name "Power Up Level 1" \
+    --out data/local/powerup-l1.json
+
+# 按 Unit 拆成多套（配合孩子当前进度切换）
+python3 tools/extract_wordlist.py textbook.pdf \
+    --name "Power Up Level 1" \
+    --out-dir data/local/powerup-l1 \
+    --unit-pattern '^\s*Unit\s+(\d+)'
+```
+
+工作方式：
+
+1. `pdftotext -layout` 提取文本层（**扫描版 PDF 没有文本层，需要先 OCR**）
+2. 识别「序号 + 单词 + 词性 + 释义」的行，按序号连续性切分出各个词表区块
+3. 释义优先用**教材自己的中文**（双语版）；纯英文教材则用 ECDICT 主词典补中文
+4. 音标、词频一律从 ECDICT 补齐
+
+产出格式与内置词库一致，直接可导入。
+
+### 导入到设备
+
+把生成的 JSON 传到设备（AirDrop / 邮件 / 网盘都行），然后在 App 里：
+
+**词库 → 自定义词库 → 点文件选择 → 选 JSON → 导入**
+
+导入后词库会出现在「自定义词库」列表里，可随时切换。导入的数据存在设备本地
+（IndexedDB），同样受 iOS 存储清理策略影响，**记得用「导出当前词库」备份**。
+
+---
+
 ## 常用命令
 
 ```bash

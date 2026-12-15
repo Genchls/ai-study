@@ -14,9 +14,13 @@ import { useSettingsStore } from '@/stores/settings'
 export const speechSupported =
   typeof window !== 'undefined' && typeof window.speechSynthesis !== 'undefined'
 
+// 这些状态放在模块级：useSpeech() 会被多个组件分别调用，
+// 如果每次都新建 ref，各组件之间的状态就是割裂的（错误提示会串台）
 const voices = ref<SpeechSynthesisVoice[]>([])
 /** 页面是否已经发生过用户交互；iOS 自动播放的前置条件 */
 const userActivated = ref(false)
+/** 最近一次朗读的错误码；空串表示没有错误 */
+const lastError = ref<string>('')
 
 function refreshVoices() {
   if (!speechSupported) return
@@ -71,12 +75,16 @@ export function useSpeech() {
    *   synthesis-unavailable  —— 系统语音引擎没就绪
    *   synthesis-failed       —— 合成过程失败
    */
-  const lastError = ref<string>('')
-
   function handleUtteranceError(event: { error?: string }) {
-    const code = event.error ?? 'unknown'
-    if (code === 'canceled' || code === 'interrupted') return
+    const code = event.error ?? ''
+    // cancel() 触发的中断不算失败；空码也忽略（部分浏览器在引擎被重置时会派发空错误）
+    if (!code || code === 'canceled' || code === 'interrupted') return
     lastError.value = code
+  }
+
+  function handleUtteranceStart() {
+    // 一旦真的开始发声，之前残留的错误就作废了
+    lastError.value = ''
   }
 
   /**
@@ -86,6 +94,7 @@ export function useSpeech() {
    */
   function speakEnglish(text: string, rate?: number) {
     if (!speechSupported || !text) return
+    lastError.value = ''
     const synth = window.speechSynthesis
     // cancel 之后 iOS 合成器会暂停，resume 必须紧跟着，否则后续 speak 无声
     synth.cancel()
@@ -97,6 +106,7 @@ export function useSpeech() {
     utterance.pitch = 1
     const voice = pickVoice(utterance.lang, settings.enVoice)
     if (voice) utterance.voice = voice
+    utterance.onstart = handleUtteranceStart
     utterance.onerror = handleUtteranceError
     synth.speak(utterance)
   }
@@ -104,6 +114,7 @@ export function useSpeech() {
   /** 朗读中文释义（只念第一条释义） */
   function speakChinese(text?: string) {
     if (!speechSupported) return
+    lastError.value = ''
     const meaning = firstMeaning(text)
     if (!meaning) return
     const synth = window.speechSynthesis
@@ -116,6 +127,7 @@ export function useSpeech() {
     utterance.pitch = 1
     const voice = pickVoice('zh-CN', settings.zhVoice)
     if (voice) utterance.voice = voice
+    utterance.onstart = handleUtteranceStart
     utterance.onerror = handleUtteranceError
     synth.speak(utterance)
   }

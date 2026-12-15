@@ -15,6 +15,8 @@ const emit = defineEmits<{
 
 const settings = useSettingsStore()
 const speech = useSpeech()
+// 手动解包：模板里 speech.lastError 是嵌套在普通对象中的 ref，不会自动解包
+const { lastError } = speech
 const showChinese = ref(false)
 
 const chineseVisible = computed(
@@ -44,7 +46,7 @@ defineExpose({ readWord })
         <span class="word-card-tag">随机单词</span>
         <button
           class="word-card-speak"
-          :class="{ 'is-error': Boolean(speech.lastError) }"
+          :class="{ 'is-error': Boolean(lastError) }"
           type="button"
           aria-label="朗读单词"
           @click="readWord"
@@ -53,8 +55,8 @@ defineExpose({ readWord })
         </button>
       </div>
 
-      <p v-if="speech.lastError" class="word-card-error">
-        没发出声音（{{ speech.lastError }}）—— 到「词库 → 偏好设置」检查本机的英文语音包
+      <p v-if="lastError" class="word-card-error">
+        没发出声音（{{ lastError }}）—— 到「词库 → 偏好设置」检查本机的英文语音包
       </p>
 
       <button class="word-card-body" type="button" @click="readWord">
