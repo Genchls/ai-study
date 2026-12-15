@@ -27,7 +27,9 @@ const autoPrefetch = ref(true)
 
 function lexiconIdFromUrl(url: string): string {
   const m = url.match(/\/lexicons\/([^/]+)\.json/)
-  return m?.[1] ?? ''
+  const id = m?.[1] ?? ''
+  // manifest.json 是词库清单，不算一套词库
+  return id === 'manifest' ? '' : id
 }
 
 async function readCache(): Promise<Set<string>> {

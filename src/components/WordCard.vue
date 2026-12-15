@@ -42,10 +42,20 @@ defineExpose({ readWord })
     <template v-else>
       <div class="word-card-top">
         <span class="word-card-tag">随机单词</span>
-        <button class="word-card-speak" type="button" aria-label="朗读单词" @click="readWord">
+        <button
+          class="word-card-speak"
+          :class="{ 'is-error': Boolean(speech.lastError) }"
+          type="button"
+          aria-label="朗读单词"
+          @click="readWord"
+        >
           🔊
         </button>
       </div>
+
+      <p v-if="speech.lastError" class="word-card-error">
+        没发出声音（{{ speech.lastError }}）—— 到「词库 → 偏好设置」检查本机的英文语音包
+      </p>
 
       <button class="word-card-body" type="button" @click="readWord">
         <span class="word-card-text">{{ word.w }}</span>
@@ -113,6 +123,22 @@ defineExpose({ readWord })
 
 .word-card-speak:active {
   transform: scale(0.92);
+}
+
+.word-card-speak.is-error {
+  background: var(--danger);
+  box-shadow: 0 8px 18px rgba(255, 59, 48, 0.35);
+}
+
+.word-card-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #ffe9e7;
+  color: #b3261e;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
 }
 
 .word-card-body {

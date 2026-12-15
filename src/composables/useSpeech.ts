@@ -60,6 +60,25 @@ export function useSpeech() {
   /** 音色列表是否已就绪（未就绪时按钮会提示先点一下屏幕） */
   const ready = computed(() => voices.value.length > 0)
 
+  /** 本机是否具备英文发音能力（Android 各类 ROM 可能没装英文语音包） */
+  const hasEnglishVoice = computed(() => englishVoices.value.length > 0)
+
+  /**
+   * 最近一次朗读的错误。
+   * Android 上常见的：
+   *   not-allowed            —— 没在用户手势里触发
+   *   voice-unavailable      —— 选定的音色不可用（语音包没下载）
+   *   synthesis-unavailable  —— 系统语音引擎没就绪
+   *   synthesis-failed       —— 合成过程失败
+   */
+  const lastError = ref<string>('')
+
+  function handleUtteranceError(event: { error?: string }) {
+    const code = event.error ?? 'unknown'
+    if (code === 'canceled' || code === 'interrupted') return
+    lastError.value = code
+  }
+
   /**
    * 朗读英文。
    * @param text 要读的文本
@@ -78,6 +97,7 @@ export function useSpeech() {
     utterance.pitch = 1
     const voice = pickVoice(utterance.lang, settings.enVoice)
     if (voice) utterance.voice = voice
+    utterance.onerror = handleUtteranceError
     synth.speak(utterance)
   }
 
@@ -96,6 +116,7 @@ export function useSpeech() {
     utterance.pitch = 1
     const voice = pickVoice('zh-CN', settings.zhVoice)
     if (voice) utterance.voice = voice
+    utterance.onerror = handleUtteranceError
     synth.speak(utterance)
   }
 
@@ -147,6 +168,8 @@ export function useSpeech() {
     voices,
     englishVoices,
     chineseVoices,
+    hasEnglishVoice,
+    lastError,
     userActivated,
     speakEnglish,
     speakEnglishAuto,

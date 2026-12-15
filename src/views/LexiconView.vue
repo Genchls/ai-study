@@ -9,7 +9,8 @@ import type { ChineseMode } from '@/types'
 const lexicon = useLexiconStore()
 const settings = useSettingsStore()
 // 解包出来，模板里才能直接用（嵌套在普通对象里的 ref 不会自动解包）
-const { englishVoices, chineseVoices, supported, ready } = useSpeech()
+const { englishVoices, chineseVoices, supported, ready, hasEnglishVoice, lastError } =
+  useSpeech()
 // 解包出来，模板里才能直接用（嵌套在普通对象里的 ref 不会自动解包）
 const {
   cachedCount,
@@ -223,9 +224,25 @@ async function removeCustom(id: string) {
     <section class="card lex-section">
       <h3 class="lex-heading">偏好设置</h3>
 
+      <div v-if="ready && !hasEnglishVoice" class="lex-msg lex-msg--error">
+        本机没有找到英文发音音色，点击 🔊 不会有声音。<br />
+        安卓：系统设置 → 文字转语音 / 语音助手 → 安装或下载<b>英语</b>语音包；
+        鸿蒙：设置 → 智慧助手 → 语音朗读 → 检查英语语音包。<br />
+        iPad / iPhone：设置 → 辅助功能 → 朗读内容 → 声音 → 英语（英语）。
+      </div>
+
+      <div v-else-if="lastError" class="lex-msg lex-msg--error">
+        上次发音失败（{{ lastError }}）。若始终没声音，请到系统设置确认已安装对应语言的语音包。
+      </div>
+
       <div class="lex-settings">
         <div class="field">
-          <label>英文发音音色</label>
+          <label>
+            英文发音音色
+            <span v-if="englishVoices.length" class="lex-voice-count">
+              （本机 {{ englishVoices.length }} 个）
+            </span>
+          </label>
           <select
             :value="settings.enVoice"
             @change="settings.set('enVoice', ($event.target as HTMLSelectElement).value)"
@@ -504,6 +521,11 @@ async function removeCustom(id: string) {
 .lex-msg--ok {
   background: #e7f8ec;
   color: #1b7a34;
+}
+
+.lex-voice-count {
+  color: var(--text-muted);
+  font-weight: 500;
 }
 
 .lex-tip {
