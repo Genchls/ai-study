@@ -4,6 +4,7 @@ import { useLexiconStore } from '@/stores/lexicon'
 import { useSettingsStore } from '@/stores/settings'
 import { useSpeech } from '@/composables/useSpeech'
 import { useOfflinePack } from '@/composables/useOfflinePack'
+import { useSound } from '@/composables/useSound'
 import type { ChineseMode } from '@/types'
 
 const lexicon = useLexiconStore()
@@ -21,6 +22,7 @@ const {
   refresh,
   prefetchAll,
 } = useOfflinePack()
+const { soundEnabled, setSoundEnabled } = useSound()
 
 const builtinIds = lexicon.builtinMetas.map((m) => m.id)
 const packTotal = builtinIds.length
@@ -335,6 +337,26 @@ async function removeCustom(id: string) {
               type="button"
               :class="{ 'is-active': !settings.autoSpeak }"
               @click="settings.set('autoSpeak', false)"
+            >
+              关
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>答题音效</label>
+          <div class="segmented">
+            <button
+              type="button"
+              :class="{ 'is-active': soundEnabled }"
+              @click="setSoundEnabled(true)"
+            >
+              开
+            </button>
+            <button
+              type="button"
+              :class="{ 'is-active': !soundEnabled }"
+              @click="setSoundEnabled(false)"
             >
               关
             </button>

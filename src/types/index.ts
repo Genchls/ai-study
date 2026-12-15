@@ -35,7 +35,7 @@ export interface LexiconMeta {
 export type ChineseMode = 'always' | 'tap' | 'hidden'
 
 /** 拼写挑战的难度 */
-export type SpellingDifficulty = 'easy' | 'medium' | 'hard'
+export type SpellingDifficulty = 'easy' | 'medium' | 'hard' | 'challenge'
 
 /** 单个词的学习记录 */
 export interface WordProgress {

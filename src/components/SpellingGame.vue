@@ -4,13 +4,15 @@ import { useSpeech } from '@/composables/useSpeech'
 import { useLexiconStore } from '@/stores/lexicon'
 import { useProgressStore } from '@/stores/progress'
 import { useSettingsStore } from '@/stores/settings'
-import { DIFFICULTIES } from '@/constants/spelling'
+import { DIFFICULTIES, KEYBOARD_ROWS } from '@/constants/spelling'
+import { useSound } from '@/composables/useSound'
 import type { LexiconWord } from '@/types'
 
 const lexicon = useLexiconStore()
 const progress = useProgressStore()
 const settings = useSettingsStore()
 const speech = useSpeech()
+const sound = useSound()
 
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz'.split('')
 
@@ -37,6 +39,8 @@ const best = ref(0)
 const showHint = ref(false)
 
 const config = computed(() => DIFFICULTIES[settings.spellingDifficulty])
+/** 挑战模式：全部挖空，用自绘键盘拼出整个单词 */
+const isChallenge = computed(() => Boolean(config.value.keyboard))
 
 /** 每个位置显示什么：原字母，或已填的字母，或空 */
 const slots = computed(() => {
@@ -97,13 +101,19 @@ function makeTask(): Task | null {
   if (alphaPositions.length === 0) return null
 
   const { blanks: blankCount, distractors } = config.value
-  // 至少留一个可见字母，否则完全没提示
-  const maxBlanks = Math.max(1, Math.min(blankCount, alphaPositions.length - 1))
-  const blanks = chooseBlanks(
-    alphaPositions,
-    maxBlanks,
-    settings.spellingDifficulty === 'easy',
-  )
+  let blanks: number[]
+  if (isChallenge.value) {
+    // 挑战模式：整词都要自己拼
+    blanks = [...alphaPositions]
+  } else {
+    // 至少留一个可见字母，否则完全没提示
+    const maxBlanks = Math.max(1, Math.min(blankCount, alphaPositions.length - 1))
+    blanks = chooseBlanks(
+      alphaPositions,
+      maxBlanks,
+      settings.spellingDifficulty === 'easy',
+    )
+  }
   const answers = blanks.map((i) => letters[i]!.toLowerCase())
 
   // 砖池：答案字母（每个位置一块，重复字母配多块）+ 干扰字母
@@ -136,11 +146,12 @@ function newTask() {
   showHint.value = false
 }
 
-/** 点字母砖：填入当前聚焦的空，并自动跳到下一个还没填的空 */
-function placeBrick(letter: string) {
+/** 填入一个字母（字母砖和自绘键盘共用）：填进当前聚焦的空，并自动跳到下一个没填的空 */
+function placeLetter(letter: string) {
   if (!task.value || result.value) return
   const t = task.value
   t.filled[active.value] = letter
+  sound.playTap()
   // 跳到下一个未填的空；都填满了就停在当前
   const next = t.filled.findIndex((f, i) => !f && i !== active.value)
   if (next >= 0) {
@@ -148,9 +159,22 @@ function placeBrick(letter: string) {
   }
 }
 
+/** 退格：撤销最后一次填写 */
+function backspace() {
+  if (!task.value || result.value) return
+  const t = task.value
+  for (let i = t.filled.length - 1; i >= 0; i--) {
+    if (t.filled[i]) {
+      t.filled[i] = ''
+      active.value = i
+      return
+    }
+  }
+}
+
 /** 点槽位：聚焦它；如果本来就是聚焦的，再点一次就清空 */
 function focusBlank(slotIdx: number) {
-  if (!task.value || result.value) return
+  if (!task.value || result.value || isChallenge.value) return
   if (active.value === slotIdx) {
     task.value.filled[slotIdx] = ''
     // 退回到前一个已填的空继续
@@ -180,11 +204,16 @@ function submit() {
   if (ok) {
     streak.value += 1
     best.value = Math.max(best.value, streak.value)
+    // 答对：放庆祝音，不再读单词（他会读了，叠在一起反而吵）
+    sound.playCorrect()
   } else {
     streak.value = 0
+    // 答错：低沉音 + 稍后读一遍正确发音
+    sound.playWrong()
+    window.setTimeout(() => {
+      if (task.value) speech.speakEnglish(task.value.word.w)
+    }, 450)
   }
-  // 无论对错都读一遍单词，让他听到正确发音
-  speech.speakEnglish(task.value.word.w)
 }
 
 function speakWord() {
@@ -240,11 +269,11 @@ watch(
             class="game-slot game-slot--blank"
             :class="{
               'is-filled': Boolean(ch),
-              'is-active': blankIndexOf.get(i) === active && !result,
-              'is-clickable': !result,
+              'is-active': blankIndexOf.get(i) === active && !result && !isChallenge,
+              'is-clickable': !result && !isChallenge,
             }"
             type="button"
-            :disabled="Boolean(result)"
+            :disabled="Boolean(result) || isChallenge"
             :aria-label="ch ? `第 ${blankIndexOf.get(i)! + 1} 个空，已填 ${ch}` : '待填的字母'"
             @click="focusBlank(blankIndexOf.get(i)!)"
           >
@@ -254,7 +283,51 @@ watch(
         </template>
       </div>
 
-      <div class="game-options">
+      <!-- 挑战模式：操作按钮放在键盘上方，省得滚动才够得着提交 -->
+      <div v-if="isChallenge" class="game-actions">
+        <button class="btn btn--ghost" type="button" @click="speakWord">🔊 听单词</button>
+        <button
+          v-if="!result"
+          class="btn btn--primary"
+          type="button"
+          :disabled="!allFilled"
+          @click="submit"
+        >
+          提交
+        </button>
+        <button v-else class="btn btn--primary" type="button" @click="newTask">
+          {{ result === 'correct' ? '下一个 ›' : '再试一个 ›' }}
+        </button>
+      </div>
+
+      <!-- 挑战模式：自绘 26 字母键盘（不用系统键盘，避免联想提示泄题） -->
+      <div v-if="isChallenge" class="game-keyboard">
+        <div v-for="(row, ri) in KEYBOARD_ROWS" :key="ri" class="game-keyboard-row">
+          <button
+            v-for="key in row"
+            :key="key"
+            class="game-key"
+            type="button"
+            :disabled="Boolean(result) || filledCount >= totalBlanks"
+            @click="placeLetter(key)"
+          >
+            {{ key }}
+          </button>
+        </div>
+        <div class="game-keyboard-row game-keyboard-row--last">
+          <button
+            class="game-key game-key--wide"
+            type="button"
+            :disabled="Boolean(result) || filledCount === 0"
+            @click="backspace"
+          >
+            ⌫ 删除
+          </button>
+        </div>
+      </div>
+
+      <!-- 填空模式：字母砖 -->
+      <div v-else class="game-options">
         <button
           v-for="(brick, i) in task.bricks"
           :key="`${brick}-${i}`"
@@ -266,18 +339,20 @@ watch(
           }"
           type="button"
           :disabled="Boolean(result)"
-          @click="placeBrick(brick)"
+          @click="placeLetter(brick)"
         >
           {{ brick }}
         </button>
       </div>
 
       <p v-if="filledCount > 0 && !result" class="game-hint-line">
-        点字母填进高亮的空，点字母框可以切换要改的位置
+        <template v-if="isChallenge">用键盘把单词拼完整</template>
+        <template v-else>点字母填进高亮的空，点字母框可以切换要改的位置</template>
         <button class="game-clear" type="button" @click="clearAll">清空</button>
       </p>
 
-      <div class="game-actions">
+      <!-- 填空模式：操作按钮在字母砖下方 -->
+      <div v-if="!isChallenge" class="game-actions">
         <button class="btn btn--ghost" type="button" @click="speakWord">🔊 听单词</button>
         <button
           v-if="!result"
@@ -474,6 +549,61 @@ watch(
   display: flex;
   justify-content: center;
   gap: 12px;
+}
+
+/* ---------- 自绘键盘（挑战模式） ---------- */
+.game-keyboard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+}
+
+.game-keyboard-row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.game-key {
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 76px;
+  height: 52px;
+  place-items: center;
+  border: none;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 700;
+  text-transform: lowercase;
+  box-shadow: 0 2px 6px rgba(180, 110, 60, 0.12);
+  transition: transform 0.08s ease, background 0.08s ease;
+}
+
+.game-key:active {
+  transform: scale(0.93);
+  background: #ffe9d6;
+}
+
+.game-key[disabled] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.game-key--wide {
+  flex: 0 0 auto;
+  min-width: 132px;
+  max-width: none;
+  padding: 0 20px;
+  background: #ffe0c4;
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: none;
 }
 
 .game-result {
