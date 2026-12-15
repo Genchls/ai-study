@@ -75,11 +75,17 @@ export const useLexiconStore = defineStore('lexicon', () => {
   async function select(id: string) {
     loading.value = true
     error.value = ''
+    const name = metas.value.find((m) => m.id === id)?.name ?? id
     try {
       if (isCustom(id)) {
         const found = customLexicons.value.find((l) => l.id === id)
         words.value = found?.words ?? []
       } else {
+        // 等 Service Worker 接管，fetch 才会走 CacheFirst 规则 ——
+        // 这样离线时也能命中已缓存的词库
+        if ('serviceWorker' in navigator) {
+          await navigator.serviceWorker.ready
+        }
         const res = await fetch(assetUrl(`lexicons/${id}.json`))
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         const data = (await res.json()) as Lexicon
@@ -88,7 +94,11 @@ export const useLexiconStore = defineStore('lexicon', () => {
       currentId.value = id
       await set(CURRENT_KEY, id)
     } catch (e) {
-      error.value = `词库加载失败：${(e as Error).message}`
+      // 离线且该词库没缓存过时，给出可操作的提示而不是原始报错
+      error.value =
+        !navigator.onLine && !isCustom(id)
+          ? `「${name}」还没缓存到本机。联网状态下打开一次即可离线使用。`
+          : `词库加载失败：${(e as Error).message}`
       words.value = []
     } finally {
       loading.value = false

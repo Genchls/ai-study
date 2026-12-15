@@ -2,9 +2,11 @@
 import { onMounted } from 'vue'
 import { useLexiconStore } from '@/stores/lexicon'
 import { useProgressStore } from '@/stores/progress'
+import { useOfflinePack } from '@/composables/useOfflinePack'
 
 const lexicon = useLexiconStore()
 const progress = useProgressStore()
+const offlinePack = useOfflinePack()
 
 onMounted(async () => {
   await Promise.all([lexicon.loadMetas(), progress.load()])
@@ -15,6 +17,16 @@ onMounted(async () => {
     } catch {
       /* 忽略 */
     }
+  }
+  // 当前词库先缓存住，其余词库在后台慢慢补齐。
+  // 弱网下这不会阻塞使用 —— 补齐后依然完全离线。
+  await offlinePack.refresh()
+  const builtinIds = lexicon.builtinMetas.map((m) => m.id)
+  if (lexicon.currentId) {
+    void offlinePack.ensureCached(lexicon.currentId)
+  }
+  if (offlinePack.autoPrefetch.value) {
+    void offlinePack.prefetchAll(builtinIds)
   }
 })
 </script>

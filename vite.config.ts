@@ -40,11 +40,29 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,json,webmanifest}'],
-        // 词库 JSON 一起预缓存，装到桌面后完全离线可用
-        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+        // 只预缓存 app shell（约 200KB）。词库有 4.7MB，全量预缓存会让
+        // 首次安装在弱网下非常痛苦（国内访问 GitHub 尤其明显）。
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        globIgnores: ['**/lexicons/**'],
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
+        runtimeCaching: [
+          {
+            // 词库按需下载并长期缓存：首次只需当前这一套，
+            // 其余在后台逐个补齐，补完后同样完全离线
+            urlPattern: /\/lexicons\/[^/]+\.json$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'ai-study-lexicons',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: {
+                maxEntries: 20,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+            },
+          },
+        ],
       },
       devOptions: {
         enabled: false,

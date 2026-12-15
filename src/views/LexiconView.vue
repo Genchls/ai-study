@@ -3,12 +3,31 @@ import { ref } from 'vue'
 import { useLexiconStore } from '@/stores/lexicon'
 import { useSettingsStore } from '@/stores/settings'
 import { useSpeech } from '@/composables/useSpeech'
+import { useOfflinePack } from '@/composables/useOfflinePack'
 import type { ChineseMode } from '@/types'
 
 const lexicon = useLexiconStore()
 const settings = useSettingsStore()
 // 解包出来，模板里才能直接用（嵌套在普通对象里的 ref 不会自动解包）
 const { englishVoices, chineseVoices, supported, ready } = useSpeech()
+// 解包出来，模板里才能直接用（嵌套在普通对象里的 ref 不会自动解包）
+const {
+  cachedCount,
+  downloading,
+  prefetching,
+  supported: packSupported,
+  isCached,
+  refresh,
+  prefetchAll,
+} = useOfflinePack()
+
+const builtinIds = lexicon.builtinMetas.map((m) => m.id)
+const packTotal = builtinIds.length
+
+async function downloadAll() {
+  await refresh()
+  await prefetchAll(builtinIds)
+}
 
 const fileInput = ref<HTMLInputElement | null>(null)
 const importError = ref('')
@@ -77,7 +96,14 @@ async function removeCustom(id: string) {
     <p class="page-sub">切换词库，或导入自己的词表替换</p>
 
     <section class="card lex-section">
-      <h3 class="lex-heading">内置词库</h3>
+      <div class="lex-heading-row">
+        <h3 class="lex-heading">内置词库</h3>
+        <span class="lex-pack-state">
+          已缓存 {{ cachedCount }} / {{ packTotal }} 套
+          <span v-if="downloading" class="lex-pack-state-busy">下载中…</span>
+          <span v-else-if="prefetching" class="lex-pack-state-busy">后台补齐中…</span>
+        </span>
+      </div>
       <ul class="lex-list">
         <li
           v-for="meta in lexicon.metas.filter((m) => m.builtin)"
@@ -86,7 +112,10 @@ async function removeCustom(id: string) {
           :class="{ 'is-active': meta.id === lexicon.currentId }"
         >
           <div class="lex-item-info">
-            <span class="lex-item-name">{{ meta.name }}</span>
+            <span class="lex-item-name">
+              {{ meta.name }}
+              <span class="lex-pack-dot" :class="{ 'is-cached': isCached(meta.id) }" />
+            </span>
             <span class="lex-item-count">{{ meta.count }} 词</span>
             <span v-if="meta.desc" class="lex-item-desc">{{ meta.desc }}</span>
           </div>
@@ -103,6 +132,27 @@ async function removeCustom(id: string) {
           </button>
         </li>
       </ul>
+
+      <div class="lex-pack">
+        <p class="lex-pack-hint">
+          词库缓存到本机后才能离线使用（App 本身已经缓存在设备上了）。
+          <template v-if="cachedCount < packTotal">
+            还差 {{ packTotal - cachedCount }} 套没下载完。
+          </template>
+          <template v-else>全部缓存完成，现在完全离线可用。</template>
+        </p>
+        <div class="row">
+          <button
+            class="btn"
+            type="button"
+            :disabled="prefetching || cachedCount >= packTotal"
+            @click="downloadAll"
+          >
+            {{ cachedCount >= packTotal ? '已全部缓存' : '立即下载全部词库' }}
+          </button>
+          <span v-if="!packSupported" class="lex-tip">当前环境不支持离线缓存</span>
+        </div>
+      </div>
     </section>
 
     <section class="card lex-section">
@@ -299,6 +349,52 @@ async function removeCustom(id: string) {
   margin: 0;
   font-size: 19px;
   font-weight: 800;
+}
+
+.lex-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.lex-pack-state {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lex-pack-state-busy {
+  margin-left: 8px;
+  color: var(--primary);
+}
+
+.lex-pack-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--line);
+  vertical-align: middle;
+}
+
+.lex-pack-dot.is-cached {
+  background: var(--success);
+}
+
+.lex-pack {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+}
+
+.lex-pack-hint {
+  margin: 0 0 10px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 .lex-list {
