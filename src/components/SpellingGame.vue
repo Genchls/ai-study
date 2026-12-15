@@ -68,8 +68,15 @@ function newTask() {
 }
 
 function choose(letter: string) {
-  if (result.value || filled.value) return
+  // 提交前都可以改选：点别的字母就替换当前选择
+  if (result.value) return
   picked.value = letter
+}
+
+/** 清空已选字母，重新挑 */
+function clearPick() {
+  if (result.value) return
+  picked.value = ''
 }
 
 function submit() {
@@ -132,9 +139,17 @@ watch(
 
       <div class="game-slots" :class="{ 'is-wrong': result === 'wrong', 'is-correct': result === 'correct' }">
         <template v-for="(ch, i) in slots" :key="i">
-          <span v-if="i === task.blankIndex" class="game-slot game-slot--blank">
+          <button
+            v-if="i === task.blankIndex"
+            class="game-slot game-slot--blank"
+            :class="{ 'is-filled': Boolean(ch), 'is-clickable': !result }"
+            type="button"
+            :disabled="Boolean(result) || !ch"
+            :aria-label="ch ? '清除已选字母' : '待填的字母'"
+            @click="clearPick"
+          >
             {{ ch || '?' }}
-          </span>
+          </button>
           <span v-else class="game-slot">{{ ch }}</span>
         </template>
       </div>
@@ -150,11 +165,16 @@ watch(
             'is-wrong': result === 'wrong' && picked === opt,
           }"
           type="button"
+          :disabled="Boolean(result)"
           @click="choose(opt)"
         >
           {{ opt }}
         </button>
       </div>
+
+      <p v-if="filled && !result" class="game-hint-line">
+        点别的字母可以改，或点上面的字母框清除。
+      </p>
 
       <div class="game-actions">
         <button class="btn btn--ghost" type="button" @click="speakWord">🔊 听单词</button>
@@ -250,6 +270,28 @@ watch(
   border: 3px dashed var(--primary);
   background: #fff;
   color: var(--primary);
+  font-family: inherit;
+}
+
+/* 槽位可点击清除时，给一点可交互的暗示 */
+.game-slot--blank.is-clickable {
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.game-slot--blank.is-clickable:active {
+  transform: scale(0.94);
+}
+
+.game-slot--blank.is-filled {
+  border-style: solid;
+}
+
+.game-hint-line {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
 }
 
 .game-slots.is-correct .game-slot--blank {
