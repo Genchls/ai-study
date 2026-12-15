@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import type { ChineseMode } from '@/types'
+import type { ChineseMode, SpellingDifficulty } from '@/types'
 
 const STORAGE_KEY = 'ai-study:settings'
 
@@ -17,6 +17,8 @@ interface SettingsState {
   autoSpeak: boolean
   /** 字母卡显示大写还是小写 */
   letterCase: 'upper' | 'lower'
+  /** 拼写挑战难度 */
+  spellingDifficulty: SpellingDifficulty
 }
 
 const DEFAULTS: SettingsState = {
@@ -26,6 +28,7 @@ const DEFAULTS: SettingsState = {
   chineseMode: 'always',
   autoSpeak: false,
   letterCase: 'upper',
+  spellingDifficulty: 'easy',
 }
 
 function load(): SettingsState {
@@ -60,6 +63,7 @@ export const useSettingsStore = defineStore('settings', () => {
     chineseMode: computed(() => state.value.chineseMode),
     autoSpeak: computed(() => state.value.autoSpeak),
     letterCase: computed(() => state.value.letterCase),
+    spellingDifficulty: computed(() => state.value.spellingDifficulty),
     set<K extends keyof SettingsState>(key: K, value: SettingsState[K]) {
       state.value[key] = value
     },

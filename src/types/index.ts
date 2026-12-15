@@ -34,6 +34,9 @@ export interface LexiconMeta {
 /** 中文释义的显示策略 */
 export type ChineseMode = 'always' | 'tap' | 'hidden'
 
+/** 拼写挑战的难度 */
+export type SpellingDifficulty = 'easy' | 'medium' | 'hard'
+
 /** 单个词的学习记录 */
 export interface WordProgress {
   /** 出现过几次 */
