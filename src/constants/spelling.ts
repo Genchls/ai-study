@@ -56,7 +56,13 @@ export const STREAK_MESSAGES: {
   { at: 11, en: 'Unstoppable', zh: '势不可挡', emoji: '🔥' },
 ]
 
-/** 取连对数对应的鼓励语；没跨过门槛就返回 null */
+/** 最高一级门槛 */
+export const MAX_STREAK_AT = STREAK_MESSAGES[STREAK_MESSAGES.length - 1]!.at
+
+/**
+ * 取连对数对应的鼓励语；没跨过门槛就返回 null。
+ * 到达最高一级后会一直返回那一档（直到答错清零）。
+ */
 export function streakMessage(streak: number) {
   if (streak < STREAK_MESSAGES[0]!.at) return null
   let hit = STREAK_MESSAGES[0]!

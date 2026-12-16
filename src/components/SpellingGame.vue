@@ -4,7 +4,7 @@ import { useSpeech } from '@/composables/useSpeech'
 import { useLexiconStore } from '@/stores/lexicon'
 import { useProgressStore } from '@/stores/progress'
 import { useSettingsStore } from '@/stores/settings'
-import { DIFFICULTIES, KEYBOARD_ROWS, streakMessage } from '@/constants/spelling'
+import { DIFFICULTIES, KEYBOARD_ROWS, MAX_STREAK_AT, streakMessage } from '@/constants/spelling'
 import { useSound } from '@/composables/useSound'
 import type { LexiconWord } from '@/types'
 
@@ -209,10 +209,16 @@ function submit() {
     best.value = Math.max(best.value, streak.value)
     // 跨过连对门槛时给一句鼓励语 + 隆重的音效
     const hit = streakMessage(streak.value)
-    const justHit = hit !== null && hit.at === streak.value
-    milestone.value = justHit ? hit : null
-    if (justHit) {
-      sound.playMilestone()
+    // 恰好达到某一级 = 新成就；超过最高级 = 继续保持那一档的鼓励语
+    const crossedNew = hit !== null && streak.value === hit.at
+    const keepTop =
+      hit !== null && hit.at === MAX_STREAK_AT && streak.value > MAX_STREAK_AT
+    milestone.value = crossedNew || keepTop ? hit : null
+    if (crossedNew) {
+      // 鼓励语读出来 —— 在点击的同步栈里调用，iOS 才认这个手势
+      speech.speakEnglish(hit.en)
+      // 音效延后一点，避开语音开头
+      window.setTimeout(() => sound.playMilestone(), 140)
     } else {
       // 答对：放庆祝音，不再读单词（他会读了，叠在一起反而吵）
       sound.playCorrect()
@@ -265,14 +271,21 @@ watch(
       <!-- 连对里程碑的鼓励语。放在卡片上部而不是结果区末尾 ——
            结果区在长页面底部，会被固定的底部标签栏挡住看不见 -->
       <Transition name="cheer">
-        <div v-if="milestone" class="game-cheer">
+        <button
+          v-if="milestone"
+          class="game-cheer"
+          type="button"
+          aria-label="再听一次鼓励语"
+          @click="speech.speakEnglish(milestone.en)"
+        >
           <span class="game-cheer-emoji">{{ milestone.emoji }}</span>
           <div class="game-cheer-words">
             <span class="game-cheer-en">{{ milestone.en }}</span>
             <span class="game-cheer-zh">{{ milestone.zh }}</span>
           </div>
           <span class="game-cheer-streak">{{ streak }} 连对</span>
-        </div>
+          <span class="game-cheer-replay">🔊</span>
+        </button>
       </Transition>
 
       <div v-if="settings.chineseMode !== 'hidden' && task.word.t" class="game-hint">
@@ -653,10 +666,24 @@ watch(
   align-items: center;
   justify-content: center;
   gap: 16px;
+  width: 100%;
   padding: 16px 20px;
+  border: none;
   border-radius: var(--radius-lg);
   background: linear-gradient(135deg, #fff2d6, #ffe0c4);
   box-shadow: 0 8px 22px rgba(242, 106, 38, 0.18);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.game-cheer:active {
+  transform: scale(0.985);
+}
+
+.game-cheer-replay {
+  font-size: 20px;
+  opacity: 0.55;
 }
 
 .game-cheer-emoji {

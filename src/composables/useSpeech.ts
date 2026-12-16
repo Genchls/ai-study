@@ -79,6 +79,9 @@ export function useSpeech() {
     const code = event.error ?? ''
     // cancel() 触发的中断不算失败；空码也忽略（部分浏览器在引擎被重置时会派发空错误）
     if (!code || code === 'canceled' || code === 'interrupted') return
+    // iOS 要求发声必须在用户手势的同步栈里，偶发不满足时会报 not-allowed。
+    // 这属于平台限制而非故障，报出来只会吓到用户，直接忽略。
+    if (code === 'not-allowed') return
     lastError.value = code
   }
 
