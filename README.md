@@ -259,6 +259,10 @@ python3 tools/extract_wordlist.py textbook.pdf \
 
 横幅可以点一下重听这句鼓励语。
 
+> 底部导航栏是固定定位的，内容较短时页面底部的「提交」按钮会落在它下面。
+> 导航栏容器因此不吃点击事件（`pointer-events: none`），只有导航链接本身可点，
+> 避免按钮被遮住导致点不动。
+
 ## 常用命令
 
 ```bash
