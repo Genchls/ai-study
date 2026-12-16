@@ -390,7 +390,7 @@ watch(
       </p>
 
       <!-- 填空模式：操作按钮在字母砖下方 -->
-      <div v-if="!isChallenge" class="game-actions">
+      <div v-if="!isChallenge" class="game-actions game-actions--inline">
         <button class="btn btn--ghost" type="button" @click="speakWord">🔊 听单词</button>
         <button
           v-if="!result"
@@ -588,6 +588,16 @@ watch(
   display: flex;
   justify-content: center;
   gap: 12px;
+}
+
+/*
+ * 填空模式的操作区在卡片下部，可能和底部固定标签栏重叠 ——
+ * 那样点击会落在导航链接上（跳到别的页面）而不是提交。
+ * 底部留出标签栏的高度，保证按钮始终在它上面。
+ * 挑战模式的操作区在键盘上方，位置居中，不需要这段留白。
+ */
+.game-actions--inline {
+  margin-bottom: calc(var(--safe-bottom) + 86px);
 }
 
 /* ---------- 自绘键盘（挑战模式） ---------- */
