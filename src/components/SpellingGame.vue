@@ -383,11 +383,16 @@ watch(
         </button>
       </div>
 
-      <p v-if="filledCount > 0 && !result" class="game-hint-line">
-        <template v-if="isChallenge">用键盘把单词拼完整</template>
-        <template v-else>点字母填进高亮的空，点字母框可以切换要改的位置</template>
-        <button class="game-clear" type="button" @click="clearAll">清空</button>
-      </p>
+      <!-- 固定高度的占位槽：这行提示是填了字才出现的，
+           如果让它撑开/收起，下方的「提交」按钮会上下跳动，
+           跳动到固定标签栏的位置时点击就会被导航链接截走 -->
+      <div class="game-hint-slot">
+        <p v-if="filledCount > 0 && !result" class="game-hint-line">
+          <template v-if="isChallenge">用键盘把单词拼完整</template>
+          <template v-else>点字母填进高亮的空，点字母框可以切换要改的位置</template>
+          <button class="game-clear" type="button" @click="clearAll">清空</button>
+        </p>
+      </div>
 
       <!-- 填空模式：操作按钮在字母砖下方 -->
       <div v-if="!isChallenge" class="game-actions game-actions--inline">
@@ -564,6 +569,13 @@ watch(
   color: #fff;
 }
 
+.game-hint-slot {
+  display: flex;
+  min-height: 26px;
+  align-items: center;
+  justify-content: center;
+}
+
 .game-hint-line {
   display: flex;
   align-items: center;
@@ -596,8 +608,17 @@ watch(
  * 底部留出标签栏的高度，保证按钮始终在它上面。
  * 挑战模式的操作区在键盘上方，位置居中，不需要这段留白。
  */
+/*
+ * 填空模式的操作区用 sticky 吸附在底部标签栏上方。
+ *
+ * 单纯加 margin-bottom 没用 —— margin 加在按钮之后只会让卡片变高，
+ * 按钮本身不会上移。sticky 则会把按钮拉到底部导航上方的固定位置，
+ * 无论上方内容怎么增删都不会被导航遮住。
+ */
 .game-actions--inline {
-  margin-bottom: calc(var(--safe-bottom) + 86px);
+  position: sticky;
+  bottom: calc(var(--safe-bottom) + 96px);
+  z-index: 2;
 }
 
 /* ---------- 自绘键盘（挑战模式） ---------- */
