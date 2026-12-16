@@ -259,6 +259,10 @@ python3 tools/extract_wordlist.py textbook.pdf \
 
 横幅可以点一下重听这句鼓励语。
 
+音效不是简单的音阶跳动 —— 每个音的音高在内部继续上滑（`exponentialRampToValueAtTime`），
+再叠一层泛音让声音不单薄，末音加颤音。鼓励语的朗读也会抬高音调、放慢一点点语速
+（pitch 1.12 / rate 0.95），比平时念课文更有精神。
+
 > 底部导航栏是固定定位的，内容较短时页面底部的「提交」按钮会落在它下面，
 > 点下去就变成点导航链接（跳到别的页面）。两道保险：导航栏容器不吃点击事件
 > （`pointer-events: none`），以及填空模式的操作区用 `position: sticky` 吸附在

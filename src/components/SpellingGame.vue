@@ -216,9 +216,9 @@ function submit() {
     milestone.value = crossedNew || keepTop ? hit : null
     if (crossedNew) {
       // 鼓励语读出来 —— 在点击的同步栈里调用，iOS 才认这个手势
-      speech.speakEnglish(hit.en)
+      speech.speakEnthusiastic(hit.en)
       // 音效延后一点，避开语音开头
-      window.setTimeout(() => sound.playMilestone(), 140)
+      window.setTimeout(() => sound.playMilestone(), 260)
     } else {
       // 答对：放庆祝音，不再读单词（他会读了，叠在一起反而吵）
       sound.playCorrect()
@@ -276,7 +276,7 @@ watch(
           class="game-cheer"
           type="button"
           aria-label="再听一次鼓励语"
-          @click="speech.speakEnglish(milestone.en)"
+          @click="speech.speakEnthusiastic(milestone.en)"
         >
           <span class="game-cheer-emoji">{{ milestone.emoji }}</span>
           <div class="game-cheer-words">

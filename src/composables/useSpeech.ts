@@ -141,6 +141,30 @@ export function useSpeech() {
   }
 
   /**
+   * 鼓励语：音调更高、语速稍快。
+   *
+   * 平时朗读的音调是平的，念 "Excellent" 听起来像在念课文；
+   * 抬高一点音调、加快一点语速，才像在给鼓励。
+   */
+  function speakEnthusiastic(text: string) {
+    if (!speechSupported || !text) return
+    lastError.value = ''
+    const synth = window.speechSynthesis
+    synth.cancel()
+    synth.resume()
+
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.lang = settings.enVoice || 'en-US'
+    utterance.rate = Math.min(1.1, settings.rate + 0.1)
+    utterance.pitch = 1.12
+    const voice = pickVoice(utterance.lang, settings.enVoice)
+    if (voice) utterance.voice = voice
+    utterance.onstart = handleUtteranceStart
+    utterance.onerror = handleUtteranceError
+    synth.speak(utterance)
+  }
+
+  /**
    * 自动朗读（换词后自动读）。
    * iOS 要求首次发声必须在用户手势里，页面刚打开时自动读会被静默忽略，
    * 所以用户还没交互过之前直接跳过。
@@ -188,6 +212,7 @@ export function useSpeech() {
     userActivated,
     speakEnglish,
     speakEnglishAuto,
+    speakEnthusiastic,
     speakChinese,
     speakLetter,
     stop,
