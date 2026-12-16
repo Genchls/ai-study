@@ -243,6 +243,16 @@ python3 tools/extract_wordlist.py textbook.pdf \
 填空模式下可以点字母砖改选（点错了不用提交重来），点字母框可以切换要改的位置，
 另有「清空」一键重置。
 
+### 连对鼓励语
+
+连续答对到里程碑时会弹一句鼓励（英文大字 + 中文），并放一段更隆重的上行琶音：
+
+| 连对 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11+ |
+|---|---|---|---|---|---|---|---|---|---|---|
+| | Good | Excellent | Great | Amazing | Superb | Brilliant | Outstanding | Incredible | Perfect | Unstoppable |
+
+只在跨过门槛的那一题出现 —— 每题都显示会变成噪音。答错会清零。
+
 ## 常用命令
 
 ```bash

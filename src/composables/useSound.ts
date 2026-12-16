@@ -118,10 +118,23 @@ export function useSound() {
     ])
   }
 
+  /**
+   * 达成连对里程碑：更长的上行琶音，最后一个音拖长。
+   * 比普通答对音更"隆重"，配合屏幕上的鼓励语。
+   */
+  function playMilestone() {
+    play([
+      { freq: 523.25, at: 0, dur: 0.13, type: 'sine', gain: 0.15 },
+      { freq: 659.25, at: 0.09, dur: 0.13, type: 'sine', gain: 0.15 },
+      { freq: 783.99, at: 0.18, dur: 0.14, type: 'sine', gain: 0.16 },
+      { freq: 1046.5, at: 0.28, dur: 0.42, type: 'sine', gain: 0.2 },
+    ])
+  }
+
   /** 点字母的轻微反馈音（连续打字时别太吵） */
   function playTap() {
     play([{ freq: 660, at: 0, dur: 0.05, type: 'sine', gain: 0.045 }])
   }
 
-  return { soundEnabled, setSoundEnabled, playCorrect, playWrong, playTap }
+  return { soundEnabled, setSoundEnabled, playCorrect, playWrong, playMilestone, playTap }
 }

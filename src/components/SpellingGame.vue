@@ -4,7 +4,7 @@ import { useSpeech } from '@/composables/useSpeech'
 import { useLexiconStore } from '@/stores/lexicon'
 import { useProgressStore } from '@/stores/progress'
 import { useSettingsStore } from '@/stores/settings'
-import { DIFFICULTIES, KEYBOARD_ROWS } from '@/constants/spelling'
+import { DIFFICULTIES, KEYBOARD_ROWS, streakMessage } from '@/constants/spelling'
 import { useSound } from '@/composables/useSound'
 import type { LexiconWord } from '@/types'
 
@@ -37,6 +37,8 @@ const result = ref<'correct' | 'wrong' | null>(null)
 const streak = ref(0)
 const best = ref(0)
 const showHint = ref(false)
+/** 本题达成的连对里程碑（只在这一题达成时非空） */
+const milestone = ref<{ en: string; zh: string; emoji: string } | null>(null)
 
 const config = computed(() => DIFFICULTIES[settings.spellingDifficulty])
 /** 挑战模式：全部挖空，用自绘键盘拼出整个单词 */
@@ -144,6 +146,7 @@ function newTask() {
   active.value = 0
   result.value = null
   showHint.value = false
+  milestone.value = null
 }
 
 /** 填入一个字母（字母砖和自绘键盘共用）：填进当前聚焦的空，并自动跳到下一个没填的空 */
@@ -204,10 +207,19 @@ function submit() {
   if (ok) {
     streak.value += 1
     best.value = Math.max(best.value, streak.value)
-    // 答对：放庆祝音，不再读单词（他会读了，叠在一起反而吵）
-    sound.playCorrect()
+    // 跨过连对门槛时给一句鼓励语 + 隆重的音效
+    const hit = streakMessage(streak.value)
+    const justHit = hit !== null && hit.at === streak.value
+    milestone.value = justHit ? hit : null
+    if (justHit) {
+      sound.playMilestone()
+    } else {
+      // 答对：放庆祝音，不再读单词（他会读了，叠在一起反而吵）
+      sound.playCorrect()
+    }
   } else {
     streak.value = 0
+    milestone.value = null
     // 答错：低沉音 + 稍后读一遍正确发音
     sound.playWrong()
     window.setTimeout(() => {
@@ -249,6 +261,19 @@ watch(
       <div class="game-progress">
         已填 {{ filledCount }} / {{ totalBlanks }}
       </div>
+
+      <!-- 连对里程碑的鼓励语。放在卡片上部而不是结果区末尾 ——
+           结果区在长页面底部，会被固定的底部标签栏挡住看不见 -->
+      <Transition name="cheer">
+        <div v-if="milestone" class="game-cheer">
+          <span class="game-cheer-emoji">{{ milestone.emoji }}</span>
+          <div class="game-cheer-words">
+            <span class="game-cheer-en">{{ milestone.en }}</span>
+            <span class="game-cheer-zh">{{ milestone.zh }}</span>
+          </div>
+          <span class="game-cheer-streak">{{ streak }} 连对</span>
+        </div>
+      </Transition>
 
       <div v-if="settings.chineseMode !== 'hidden' && task.word.t" class="game-hint">
         <template v-if="settings.chineseMode === 'always' || showHint">
@@ -374,6 +399,7 @@ watch(
           ❌ 正确答案是 {{ task.answers.join('') }} —— {{ task.word.w }}
         </template>
       </p>
+
     </template>
   </section>
 </template>
@@ -619,5 +645,70 @@ watch(
 
 .game-result.is-wrong {
   color: var(--danger);
+}
+
+/* ---------- 连对鼓励语 ---------- */
+.game-cheer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, #fff2d6, #ffe0c4);
+  box-shadow: 0 8px 22px rgba(242, 106, 38, 0.18);
+}
+
+.game-cheer-emoji {
+  font-size: 38px;
+  line-height: 1;
+}
+
+.game-cheer-words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.game-cheer-en {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: var(--primary-dark);
+  line-height: 1.1;
+}
+
+.game-cheer-zh {
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.game-cheer-streak {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--primary-dark);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* 出现时的弹入动画 */
+.cheer-enter-active {
+  transition: transform 0.34s cubic-bezier(0.22, 1.4, 0.36, 1), opacity 0.28s ease;
+}
+
+.cheer-enter-from {
+  transform: scale(0.82) translateY(10px);
+  opacity: 0;
+}
+
+.cheer-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.cheer-leave-to {
+  opacity: 0;
 }
 </style>

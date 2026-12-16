@@ -31,3 +31,38 @@ export const KEYBOARD_ROWS: string[][] = [
   ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
   ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
 ]
+
+/**
+ * 连对里程碑的鼓励语。
+ *
+ * 只在跨过这些门槛时才出现 —— 每题都显示会变成噪音。
+ * 英文大字顺带让他多认几个词。
+ */
+export const STREAK_MESSAGES: {
+  at: number
+  en: string
+  zh: string
+  emoji: string
+}[] = [
+  { at: 2, en: 'Good', zh: '不错', emoji: '👍' },
+  { at: 3, en: 'Excellent', zh: '太棒了', emoji: '🌟' },
+  { at: 4, en: 'Great', zh: '很厉害', emoji: '🔥' },
+  { at: 5, en: 'Amazing', zh: '真厉害', emoji: '🎉' },
+  { at: 6, en: 'Superb', zh: '超优秀', emoji: '💪' },
+  { at: 7, en: 'Brilliant', zh: '聪明极了', emoji: '🧠' },
+  { at: 8, en: 'Outstanding', zh: '出类拔萃', emoji: '🌈' },
+  { at: 9, en: 'Incredible', zh: '难以置信', emoji: '🚀' },
+  { at: 10, en: 'Perfect', zh: '完美', emoji: '💯' },
+  { at: 11, en: 'Unstoppable', zh: '势不可挡', emoji: '🔥' },
+]
+
+/** 取连对数对应的鼓励语；没跨过门槛就返回 null */
+export function streakMessage(streak: number) {
+  if (streak < STREAK_MESSAGES[0]!.at) return null
+  let hit = STREAK_MESSAGES[0]!
+  for (const m of STREAK_MESSAGES) {
+    if (streak >= m.at) hit = m
+    else break
+  }
+  return hit
+}
